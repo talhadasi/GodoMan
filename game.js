@@ -545,12 +545,9 @@
     document.querySelectorAll('.card').forEach(c=>{ c.style.outline=''; c.classList.remove('dragging'); });
   }
   function makeDragGhost(icon, color) {
-    const g = document.createElement('div');
-    g.className = 'drag-ghost';
-    g.style.borderColor = color;
-    g.textContent = icon;
-    document.body.appendChild(g);
-    return g;
+    // Eski önizleme geri getirildi: canvas üzerinde kule önizlemesi çiziliyor.
+    // DOM ghost kullanılmıyor.
+    return null;
   }
   function applyCompactCardsMode() {
     const compact = !!settings.compactCards;
@@ -623,8 +620,14 @@
         if (pointerDrag.ghostEl) { pointerDrag.ghostEl.style.left = e.clientX + 'px'; pointerDrag.ghostEl.style.top = e.clientY + 'px'; }
         const rect = canvas.getBoundingClientRect();
         const overCanvas = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
-        if (overCanvas) { hoverPos = getCanvasPos(e); snapFeedback(hoverPos); }
-        else { hoverPos = null; }
+        if (overCanvas) {
+          hoverPos = getCanvasPos(e);
+          snapFeedback(hoverPos);
+        } else {
+          // Kart panelinden sürüklerken de harita üzerinde önizleme hissi için
+          // en yakın kenara yansıtılmış pozisyonu gösterme; canvas dışındayken gizle.
+          hoverPos = null;
+        }
       });
       card.addEventListener('pointerup', (e) => {
         if (!pointerDrag || pointerDrag.pointerId !== e.pointerId || pointerDrag.typeId !== type.id) return;
@@ -1844,9 +1847,30 @@
       suppressNextClick=true; hideTowerInfo();
     }
   });
-  window.addEventListener('pointermove', (e) => { if (!movingTower) return; hoverPos = getCanvasPos(e); snapFeedback(hoverPos); });
+  window.addEventListener('pointermove', (e) => {
+    if (pointerDrag && pointerDrag.pointerId === e.pointerId && pointerDrag.moved) {
+      const rect = canvas.getBoundingClientRect();
+      const overCanvas = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+      if (overCanvas) { hoverPos = getCanvasPos(e); snapFeedback(hoverPos); }
+      else { hoverPos = null; }
+      return;
+    }
+    if (!movingTower) return;
+    hoverPos = getCanvasPos(e); snapFeedback(hoverPos);
+  });
   window.addEventListener('pointerup', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (pointerDrag && pointerDrag.pointerId === e.pointerId) {
+      if (pointerDrag.moved) {
+        const rect = canvas.getBoundingClientRect();
+        const overCanvas = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+        const pos = overCanvas ? getCanvasPos(e) : null;
+        clearPointerDrag(pos);
+        return;
+      }
+      // not moved: let card handler decide; but as fallback clear
+      // (card pointerup will handle selection)
+    }
     if (!movingTower) return;
     const pos=getCanvasPos(e);
     const dx=pos.x-(moveOrigin?moveOrigin.x:pos.x), dy=pos.y-(moveOrigin?moveOrigin.y:pos.y);
