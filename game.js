@@ -565,7 +565,7 @@
       const card = document.createElement('div');
       card.className = 'card' + (compact ? ' compact' : '') + (unlocked ? '' : ' locked') + (!unlocked || money < type.cost ? ' cant-afford' : '');
       card.dataset.typeId = type.id;
-      card.draggable = unlocked && !('ontouchstart' in window); // desktop HTML5 drag still ok
+      card.draggable = false; // özel pointer sürükleme kullanıyoruz (mobil+desktop)
       const extra = type.beam ? `<span class="pill">Max ${type.maxLinks} hedef</span>` : (type.splash ? `<span class="pill">Alan ${type.splash}</span>` : '');
       const statDmg = type.beam ? `DPS ${type.dpsPerLink}/bağ` : `Hasar ${type.damage}`;
       const statRate = type.beam ? `Sürekli` : `Hız ${type.fireRate}/sn`;
@@ -602,47 +602,45 @@
       card.addEventListener('pointerdown', (e) => {
         if (!unlocked) return;
         if (e.pointerType === 'mouse' && e.button !== 0) return;
-        // For mouse in non-compact mode keep click-to-select behavior; start drag only after movement.
-        pointerDrag = { typeId:type.id, pointerId:e.pointerId, startX:e.clientX, startY:e.clientY, moved:false, ghostEl:null, icon:type.icon, color:type.color };
-        card.setPointerCapture?.(e.pointerId);
+        // Prevent native drag/scroll from stealing the gesture.
+        pointerDrag = { typeId:type.id, pointerId:e.pointerId, startX:e.clientX, startY:e.clientY, moved:false, ghostEl:null, icon:type.icon, color:type.color, fromCard:true };
+        dragTypeId = type.id; // preview hazır olsun
+        hideTowerInfo();
+        card.classList.add('dragging');
+        try { card.setPointerCapture(e.pointerId); } catch (_) {}
+        e.preventDefault();
       });
       card.addEventListener('pointermove', (e) => {
         if (!pointerDrag || pointerDrag.pointerId !== e.pointerId || pointerDrag.typeId !== type.id) return;
         const dx = e.clientX - pointerDrag.startX, dy = e.clientY - pointerDrag.startY;
-        if (!pointerDrag.moved && Math.hypot(dx,dy) < 8) return;
-        if (!pointerDrag.moved) {
-          pointerDrag.moved = true;
-          dragTypeId = type.id;
-          hideTowerInfo();
-          card.classList.add('dragging');
-          pointerDrag.ghostEl = makeDragGhost(type.icon, type.color);
-        }
-        if (pointerDrag.ghostEl) { pointerDrag.ghostEl.style.left = e.clientX + 'px'; pointerDrag.ghostEl.style.top = e.clientY + 'px'; }
+        if (!pointerDrag.moved && Math.hypot(dx,dy) > 6) pointerDrag.moved = true;
         const rect = canvas.getBoundingClientRect();
         const overCanvas = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
-        if (overCanvas) {
-          hoverPos = getCanvasPos(e);
-          snapFeedback(hoverPos);
-        } else {
-          // Kart panelinden sürüklerken de harita üzerinde önizleme hissi için
-          // en yakın kenara yansıtılmış pozisyonu gösterme; canvas dışındayken gizle.
-          hoverPos = null;
-        }
+        if (overCanvas) { hoverPos = getCanvasPos(e); snapFeedback(hoverPos); }
+        else { hoverPos = null; }
+        e.preventDefault();
       });
       card.addEventListener('pointerup', (e) => {
         if (!pointerDrag || pointerDrag.pointerId !== e.pointerId || pointerDrag.typeId !== type.id) return;
-        if (pointerDrag.moved) {
-          const rect = canvas.getBoundingClientRect();
-          const overCanvas = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
-          const pos = overCanvas ? getCanvasPos(e) : null;
+        const rect = canvas.getBoundingClientRect();
+        const overCanvas = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+        const pos = overCanvas ? getCanvasPos(e) : null;
+        if (overCanvas) {
           clearPointerDrag(pos);
-        } else {
-          // tap/click select toggle
-          const was = dragTypeId;
+        } else if (pointerDrag.moved) {
           clearPointerDrag(null);
-          if (was === type.id) { dragTypeId = null; card.style.outline=''; }
-          else { document.querySelectorAll('.card').forEach(c=>c.style.outline=''); dragTypeId = type.id; card.style.outline='2px solid #6fd37a'; hideTowerInfo(); }
+        } else {
+          // kısa tık: seçili bırak (haritaya tıklayıp yerleştirme için)
+          const keep = type.id;
+          pointerDrag = null;
+          hoverPos = null;
+          lastSnapValid = false; lastSnapKey = '';
+          document.querySelectorAll('.card').forEach(c=>{ c.classList.remove('dragging'); c.style.outline=''; });
+          dragTypeId = keep;
+          card.style.outline = '2px solid #6fd37a';
+          hideTowerInfo();
         }
+        e.preventDefault();
       });
       card.addEventListener('pointercancel', () => { if (pointerDrag && pointerDrag.typeId === type.id) clearPointerDrag(null); });
 
@@ -1848,10 +1846,12 @@
     }
   });
   window.addEventListener('pointermove', (e) => {
-    if (pointerDrag && pointerDrag.pointerId === e.pointerId && pointerDrag.moved) {
+    if (pointerDrag && pointerDrag.pointerId === e.pointerId) {
+      const dx = e.clientX - pointerDrag.startX, dy = e.clientY - pointerDrag.startY;
+      if (!pointerDrag.moved && Math.hypot(dx,dy) > 6) pointerDrag.moved = true;
       const rect = canvas.getBoundingClientRect();
       const overCanvas = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
-      if (overCanvas) { hoverPos = getCanvasPos(e); snapFeedback(hoverPos); }
+      if (overCanvas) { hoverPos = getCanvasPos(e); snapFeedback(hoverPos); dragTypeId = pointerDrag.typeId; }
       else { hoverPos = null; }
       return;
     }
@@ -1861,15 +1861,19 @@
   window.addEventListener('pointerup', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (pointerDrag && pointerDrag.pointerId === e.pointerId) {
-      if (pointerDrag.moved) {
-        const rect = canvas.getBoundingClientRect();
-        const overCanvas = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
-        const pos = overCanvas ? getCanvasPos(e) : null;
+      const rect = canvas.getBoundingClientRect();
+      const overCanvas = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+      const pos = overCanvas ? getCanvasPos(e) : null;
+      if (pointerDrag.moved || overCanvas) {
         clearPointerDrag(pos);
-        return;
+      } else {
+        // kısa dokunuş: seç
+        const keep = pointerDrag.typeId;
+        pointerDrag = null; hoverPos = null; lastSnapValid=false; lastSnapKey='';
+        document.querySelectorAll('.card').forEach(c=>{ c.classList.remove('dragging'); c.style.outline = (c.dataset.typeId===keep ? '2px solid #6fd37a' : ''); });
+        dragTypeId = keep;
       }
-      // not moved: let card handler decide; but as fallback clear
-      // (card pointerup will handle selection)
+      return;
     }
     if (!movingTower) return;
     const pos=getCanvasPos(e);
