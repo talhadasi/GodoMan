@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GodoMan - Tower Defense</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- MAIN MENU -->
+    <div id="menuScreen" class="screen menu-screen">
+      <div class="menu-bg">
+        <div class="menu-glow"></div>
+        <div class="menu-content">
+          <div class="menu-badge">2D STRATEJİ</div>
+          <h1 class="menu-title">GODOMAN<br><span>TOWER DEFENSE</span></h1>
+          <p class="menu-sub">Kulelerini kur, dalgaları durdur, krallığını koru.</p>
+          <div class="menu-buttons">
+            <button id="playBtn" class="btn primary big">Oyna</button>
+            <button id="menuSettingsBtn" class="btn big">Ayarlar</button>
+          </div>
+          <div class="menu-foot">İpucu: Ok zırhlıya az vurur, top/havan ekstra vurur.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS SCREEN -->
+    <div id="settingsScreen" class="screen hidden">
+      <div class="panel-screen">
+        <div class="panel-card settings-card">
+          <h2>Ayarlar</h2>
+          <label class="setting-row"><span>Müzik</span><input id="musicToggle" type="checkbox" checked></label>
+          <label class="setting-row"><span>Ses Efektleri</span><input id="sfxToggle" type="checkbox" checked></label>
+          <label class="setting-row"><span>Ses Seviyesi</span><input id="volumeRange" type="range" min="0" max="100" value="70"></label>
+          <label class="setting-row"><span>Dalga Önerilerini Göster</span><input id="waveTipsToggle" type="checkbox"></label>
+          <div style="font-size:11px;color:#aab3c2;margin-top:6px;">Açılışta kapalı. Açılırsa dalga önizlemesinde hangi kulelerin işe yarayacağı yazılır.</div>
+          <div class="panel-actions">
+            <button id="settingsBackBtn" class="btn">Geri</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL SELECT -->
+    <div id="levelScreen" class="screen hidden">
+      <div class="panel-screen">
+        <div class="panel-card level-card">
+          <div class="panel-top">
+            <div>
+              <h2>Bölümler</h2>
+              <p class="muted">Bir bölüm seç veya rastgele mini harita oyna.</p>
+            </div>
+            <button id="levelsBackBtn" class="btn">Geri</button>
+          </div>
+          <div id="levelsList" class="levels-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME SCREEN -->
+    <div id="gameScreen" class="screen hidden">
+      <header class="topbar">
+        <div class="brand">
+          <div class="title">GodoMan Tower Defense</div>
+          <div class="subtitle" id="levelNameText">Bölüm</div>
+        </div>
+        <div class="stats">
+          <div class="stat"><span class="label">Para</span><span id="moneyText" class="value">0</span></div>
+          <div class="stat"><span class="label">Can</span><span id="livesText" class="value">0</span></div>
+          <div class="stat"><span class="label">Dalga</span><span id="waveText" class="value">0/0</span></div>
+        </div>
+        <div class="actions">
+          <div class="speed-controls">
+            <button id="speed1Btn" class="btn speed active">x1</button>
+            <button id="speed2Btn" class="btn speed">x2</button>
+            <button id="speed3Btn" class="btn speed">x3</button>
+          </div>
+          <button id="pauseBtn" class="btn">Duraklat</button>
+          <button id="toggleCardsBtn" class="btn">Kartlar</button>
+          <button id="startWaveBtn" class="btn primary">Dalgayı Başlat</button>
+          <button id="backToLevelsBtn" class="btn ghost">Bölümler</button>
+        </div>
+      </header>
+
+      <div class="main">
+        <aside id="cardPanel" class="card-panel open">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Savunma Kartları</div>
+              <div class="panel-hint">Sürükle-bırak veya seçip haritaya tıkla</div>
+            </div>
+            <button id="closeCardsBtn" class="icon-btn" title="Kapat">✕</button>
+          </div>
+          <div id="cards" class="cards"></div>
+          <div class="panel-footer">
+            <div class="legend-title">İpuçları</div>
+            <ul class="legend">
+              <li>İlk dalga öncesi satış/taşıma: <b>tam iade</b>. Sonrası: %70.</li>
+              <li>Kuleye tıkla: yükselt / sat / bilgi.</li>
+              <li>Yükseltme: tek seviye sistemi (max 3). Her seviyede kule güçlenir.</li>
+              <li>Öldürme: <b>+2g</b> | Mükemmel dalga: bonus.</li>
+            </ul>
+          </div>
+        </aside>
+
+        <section class="game-wrap">
+          <canvas id="game" width="960" height="600"></canvas>
+
+          <div id="wavePreview" class="wave-preview">
+            <div class="wp-title">Sonraki Dalga</div>
+            <div id="wavePreviewBody" class="wp-body"></div>
+          </div>
+
+          <div id="towerInfo" class="tower-info hidden">
+            <div class="ti-title" id="tiName">Kule</div>
+            <div id="tiStats" class="ti-stats"></div>
+                        <div class="upgrade-grid">
+              <button id="upgDamageBtn" class="btn small upg">Yükselt</button>
+              <button id="upgRangeBtn" class="btn small upg" style="display:none">Menzil +</button>
+              <button id="upgSpeedBtn" class="btn small upg" style="display:none">Hız +</button>
+            </div>
+            <div style="font-size:11px;color:#aab6c8;margin-top:6px;">Yükseltme dalga arasında yapılır (max 3).</div>
+            <div class="ti-actions">
+              <button id="sellTowerBtn" class="btn small danger">Sat</button>
+              <button id="closeTowerInfoBtn" class="btn small">Kapat</button>
+            </div>
+          </div>
+
+          <div id="overlay" class="overlay hidden">
+            <div class="overlay-card">
+              <div id="overlayTitle" class="overlay-title">Bölüm Tamamlandı</div>
+              <div id="overlayText" class="overlay-text"></div>
+              <div class="overlay-actions">
+                <button id="overlayBtn" class="btn primary">Devam Et</button>
+                <button id="overlaySecondaryBtn" class="btn">Bölümlere Dön</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="pauseMenu" class="overlay hidden">
+            <div class="overlay-card pause-card">
+              <div class="overlay-title">Duraklatıldı</div>
+              <div class="overlay-text">Oyun duruyor. Devam edebilir veya ayarları değiştirebilirsin.</div>
+              <div class="pause-actions">
+                <button id="resumeBtn" class="btn primary">Devam Et</button>
+                <button id="restartBtn" class="btn">Bölümü Yeniden Başlat</button>
+                <button id="pauseToLevelsBtn" class="btn">Bölümler</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <footer class="footer">
+        <span><b>Space</b> dalga başlat • <b>P</b> duraklat • <b>1-2-3</b> hız • Dalgalar arasında kule taşı • Sağ tık sat</span>
+      </footer>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
