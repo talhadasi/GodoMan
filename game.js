@@ -25,6 +25,9 @@
   const moneyText = document.getElementById('moneyText');
   const livesText = document.getElementById('livesText');
   const waveText = document.getElementById('waveText');
+  const hudMoney = document.getElementById('hudMoney');
+  const hudLives = document.getElementById('hudLives');
+  const hudWave = document.getElementById('hudWave');
   const cardsEl = document.getElementById('cards');
   const toggleCardsBtn = document.getElementById('toggleCardsBtn');
   const closeCardsBtn = document.getElementById('closeCardsBtn');
@@ -53,10 +56,12 @@
   const musicVolume = document.getElementById('musicVolume');
   const sfxVolume = document.getElementById('sfxVolume');
   const shakeToggle = document.getElementById('shakeToggle');
+  const compactCardsToggle = document.getElementById('compactCardsToggle');
   const pauseMusicToggle = document.getElementById('pauseMusicToggle');
   const pauseSfxToggle = document.getElementById('pauseSfxToggle');
   const pauseMusicVolume = document.getElementById('pauseMusicVolume');
   const pauseSfxVolume = document.getElementById('pauseSfxVolume');
+  const pauseCompactCardsToggle = document.getElementById('pauseCompactCardsToggle');
   const upgDamageBtn = document.getElementById('upgDamageBtn');
   const upgRangeBtn = document.getElementById('upgRangeBtn');
   const upgSpeedBtn = document.getElementById('upgSpeedBtn');
@@ -78,7 +83,7 @@
   function unlockLevel(n) { const v = Math.max(1, Math.min(LEVELS.length, n|0)); if (v > progress.unlockedLevel) { progress.unlockedLevel = v; saveProgress(); } }
 
   const SETTINGS_KEY = 'godo_td_settings_v1';
-  let settings = { musicOn:true, sfxOn:true, musicVol:0.7, sfxVol:0.8, shake:true, waveTips:false };
+  let settings = { musicOn:true, sfxOn:true, musicVol:0.7, sfxVol:0.8, shake:true, waveTips:false, compactCards:false };
   function loadSettings(){
     try { const raw = localStorage.getItem(SETTINGS_KEY); if (raw) { const s = JSON.parse(raw); if (s && typeof s === 'object') settings = Object.assign(settings, s); } } catch (_) {}
   }
@@ -87,6 +92,8 @@
     musicToggle.checked = settings.musicOn; sfxToggle.checked = settings.sfxOn;
     musicVolume.value = Math.round(settings.musicVol*100); sfxVolume.value = Math.round(settings.sfxVol*100);
     shakeToggle.checked = settings.shake;
+    if (compactCardsToggle) compactCardsToggle.checked = !!settings.compactCards;
+    if (pauseCompactCardsToggle) pauseCompactCardsToggle.checked = !!settings.compactCards;
     pauseMusicToggle.checked = settings.musicOn; pauseSfxToggle.checked = settings.sfxOn;
     pauseMusicVolume.value = Math.round(settings.musicVol*100); pauseSfxVolume.value = Math.round(settings.sfxVol*100);
     const wt = document.getElementById('waveTipsToggle'); if (wt) wt.checked = settings.waveTips;
@@ -181,7 +188,7 @@
   const ENEMY_TYPES = {
     normal:  { name:'Normal',  color:'#d64545', glow:'#ffb0a8', radius:13, speed:1.0,  reward:2, armor:0 },
     fast:    { name:'Hızlı',   color:'#ff7a3a', glow:'#ffd0a8', radius:11, speed:1.75, reward:2, armor:0 },
-    tank:    { name:'Tank',    color:'#8d3a2f', glow:'#d8a096', radius:17, speed:0.54, reward:2, armor:0 },
+    tank:    { name:'Tank',    color:'#8d3a2f', glow:'#d8a096', radius:17, speed:0.48, reward:2, armor:0 },
     armored: { name:'Zırhlı',  color:'#8a7a7a', glow:'#d6cfca', radius:14, speed:0.85, reward:2, armor:1 },
     splitter:{ name:'Bölünen', color:'#b24ad6', glow:'#e9b3ff', radius:15, speed:0.9,  reward:2, armor:0, split:true },
     boss:    { name:'Boss',    color:'#6f1414', glow:'#ff8a7a', radius:24, speed:0.50, reward:2, armor:0, boss:true }
@@ -210,7 +217,7 @@
       if(w>=1) groups.push({ type:'fast', count:4+w*2, hp:Math.round(hp*0.62), interval:0.44, path:1, delay:0.7 });
       if(w>=2) groups.push({ type:'armored', count:2+Math.floor(w*1.1), hp:Math.round(hp*1.5), interval:0.95, path:'alt', delay:0.9 });
       if(w>=2) groups.push({ type:'splitter', count:2+Math.floor(w*0.6), hp:Math.round(hp*1.0), interval:1.05, path:0, delay:1.2 });
-      if(w>=3) groups.push({ type:'tank', count:1+Math.floor(w*0.6), hp:Math.round(hp*2.2), interval:1.35, path:'alt', delay:1.1 });
+      if(w>=3) groups.push({ type:'tank', count:1+Math.floor(w*0.6), hp:Math.round(hp*2.9), interval:1.35, path:'alt', delay:1.1 });
       if(bossMap[w]) (Array.isArray(bossMap[w])?bossMap[w]:[bossMap[w]]).forEach(b => groups.push({ type:'boss', count:b.count||1, hp:b.hp, interval:1.0, path:b.path||0, delay:b.delay||2.5 }));
       waves.push({groups});
     }
@@ -324,6 +331,8 @@
   function resetTransient() {
     towers=[]; enemies=[]; projectiles=[]; particles=[]; floatTexts=[]; decals=[]; spawnQueue=[]; waveArrows=[]; lostStats={ total:0, byType:{} };
     waveInProgress=false; spawning=false; gameOver=false; levelCleared=false; selectedTower=null; movingTower=null; dragTypeId=null; hoverPos=null;
+    if (pointerDrag && pointerDrag.ghostEl) pointerDrag.ghostEl.remove();
+    pointerDrag = null;
   }
 
   function showLevelScreen() { renderLevelSelect(); showScreen('levels'); startMusic('menu'); }
@@ -452,7 +461,7 @@
     if (w>=1) groups.push({ type:'fast', count:5+w*2, hp:Math.floor(baseHp*0.6), interval:0.48, path:((w+1)%Math.max(1,pathsCount)), delay:0.8 });
     if (w>=2) groups.push({ type:'armored', count:3+Math.floor(w*1.1), hp:Math.floor(baseHp*1.35), interval:0.95, path:'alt', delay:1.0 });
     if (w>=2 && r()<0.6) groups.push({ type:'splitter', count:2+Math.floor(w*0.8), hp:Math.floor(baseHp*1.0), interval:1.1, path:0, delay:1.2 });
-    if (w>=3) groups.push({ type:'tank', count:2+Math.floor(w*0.5), hp:Math.floor(baseHp*2.0), interval:1.4, path:pathsCount>1?1:0, delay:1.0 });
+    if (w>=3) groups.push({ type:'tank', count:2+Math.floor(w*0.5), hp:Math.floor(baseHp*2.6), interval:1.4, path:pathsCount>1?1:0, delay:1.0 });
     if (w===total-1) groups.push({ type:'boss', count:1, hp:Math.floor(780+w*220), interval:1.0, path:0, delay:2.5 });
     return {groups};
   }
@@ -507,9 +516,13 @@
 
   function updateUI() {
     const lvl = getLevel(); if (!lvl) return;
+    const waveStr = `${Math.min(waveIndex + (waveInProgress ? 1 : 0), lvl.waves.length)}/${lvl.waves.length}`;
     moneyText.textContent = Math.floor(money);
     livesText.textContent = lives;
-    waveText.textContent = `${Math.min(waveIndex + (waveInProgress ? 1 : 0), lvl.waves.length)}/${lvl.waves.length}`;
+    waveText.textContent = waveStr;
+    if (hudMoney) hudMoney.textContent = Math.floor(money);
+    if (hudLives) hudLives.textContent = lives;
+    if (hudWave) hudWave.textContent = waveStr;
     const unlockRef = (currentLevelIndex>=0?currentLevelIndex:LEVELS.length-1) + 1;
     document.querySelectorAll('.card').forEach(card => {
       const typeId = card.dataset.typeId; const type = TOWER_TYPES.find(t => t.id === typeId); if (!type) return;
@@ -519,33 +532,123 @@
     });
   }
 
+  let pointerDrag = null; // {typeId, pointerId, ghostEl, moved}
+  function clearPointerDrag(placePos=null) {
+    if (pointerDrag && pointerDrag.ghostEl) pointerDrag.ghostEl.remove();
+    if (placePos && pointerDrag && pointerDrag.typeId) {
+      placeTower(pointerDrag.typeId, placePos.x, placePos.y);
+    }
+    pointerDrag = null;
+    hoverPos = null;
+    dragTypeId = null;
+    lastSnapValid = false; lastSnapKey = '';
+    document.querySelectorAll('.card').forEach(c=>{ c.style.outline=''; c.classList.remove('dragging'); });
+  }
+  function makeDragGhost(icon, color) {
+    const g = document.createElement('div');
+    g.className = 'drag-ghost';
+    g.style.borderColor = color;
+    g.textContent = icon;
+    document.body.appendChild(g);
+    return g;
+  }
+  function applyCompactCardsMode() {
+    const compact = !!settings.compactCards;
+    cardsEl.classList.toggle('compact', compact);
+    renderCards();
+  }
+
   function renderCards() {
     cardsEl.innerHTML = '';
+    const compact = !!settings.compactCards;
+    cardsEl.classList.toggle('compact', compact);
     const unlockRef = (currentLevelIndex>=0?currentLevelIndex:LEVELS.length-1) + 1;
     TOWER_TYPES.forEach(type => {
       const unlocked = type.unlockLevel <= unlockRef;
       const card = document.createElement('div');
-      card.className = 'card' + (unlocked ? '' : ' locked') + (!unlocked || money < type.cost ? ' cant-afford' : '');
-      card.dataset.typeId = type.id; card.draggable = unlocked;
+      card.className = 'card' + (compact ? ' compact' : '') + (unlocked ? '' : ' locked') + (!unlocked || money < type.cost ? ' cant-afford' : '');
+      card.dataset.typeId = type.id;
+      card.draggable = unlocked && !('ontouchstart' in window); // desktop HTML5 drag still ok
       const extra = type.beam ? `<span class="pill">Max ${type.maxLinks} hedef</span>` : (type.splash ? `<span class="pill">Alan ${type.splash}</span>` : '');
       const statDmg = type.beam ? `DPS ${type.dpsPerLink}/bağ` : `Hasar ${type.damage}`;
       const statRate = type.beam ? `Sürekli` : `Hız ${type.fireRate}/sn`;
       const dmgIcon = DMG_ICONS[type.damageType] || '•';
-      card.innerHTML = `
-        <div class="card-top">
+      if (compact) {
+        card.innerHTML = `
           <div class="card-icon" style="background:${type.color}22;border-color:${type.color}88">${type.icon}</div>
-          <div><div class="card-name">${type.name}</div><div style="font-size:11px;color:#aab3c2">${dmgIcon} ${DMG_NAMES[type.damageType]||''}</div></div>
-          <div class="card-cost">${type.cost}g</div>
-        </div>
-        <div class="card-desc">${type.desc}</div>
-        <div class="card-stats">
-          <span class="pill">${statDmg}</span><span class="pill">Menzil ${type.range}</span><span class="pill">${statRate}</span>
-          ${type.slow ? `<span class="pill">Yavaşlat %${Math.round(type.slow*100)}</span>` : ''}${extra}
-        </div>
-        ${!unlocked ? `<div class="lock-badge">Kilitli (Bölüm ${type.unlockLevel})</div>` : ''}`;
+          <div class="compact-meta">
+            <div class="card-name">${type.name.replace(' Kulesi','').replace('Keskin Nişancı','Sniper').replace('Alev Makinesi','Alev').replace('Havan Topu','Havan')}</div>
+            <div class="card-cost">${type.cost}g</div>
+          </div>
+          ${!unlocked ? `<div class="lock-badge">B${type.unlockLevel}</div>` : ''}`;
+        card.title = `${type.name} • ${type.cost}g • ${statDmg} • Menzil ${type.range}`;
+      } else {
+        card.innerHTML = `
+          <div class="card-top">
+            <div class="card-icon" style="background:${type.color}22;border-color:${type.color}88">${type.icon}</div>
+            <div><div class="card-name">${type.name}</div><div style="font-size:11px;color:#aab3c2">${dmgIcon} ${DMG_NAMES[type.damageType]||''}</div></div>
+            <div class="card-cost">${type.cost}g</div>
+          </div>
+          <div class="card-desc">${type.desc}</div>
+          <div class="card-stats">
+            <span class="pill">${statDmg}</span><span class="pill">Menzil ${type.range}</span><span class="pill">${statRate}</span>
+            ${type.slow ? `<span class="pill">Yavaşlat %${Math.round(type.slow*100)}</span>` : ''}${extra}
+          </div>
+          ${!unlocked ? `<div class="lock-badge">Kilitli (Bölüm ${type.unlockLevel})</div>` : ''}`;
+      }
+
+      // Desktop HTML5 drag
       card.addEventListener('dragstart', (e) => { if (!unlocked) { e.preventDefault(); return; } dragTypeId = type.id; hideTowerInfo(); card.classList.add('dragging'); e.dataTransfer.setData('text/plain', type.id); e.dataTransfer.effectAllowed='copy'; });
       card.addEventListener('dragend', () => { dragTypeId=null; hoverPos=null; card.classList.remove('dragging'); });
-      card.addEventListener('click', () => { if (!unlocked) return; if (dragTypeId===type.id){ dragTypeId=null; card.style.outline=''; } else { document.querySelectorAll('.card').forEach(c=>c.style.outline=''); dragTypeId=type.id; card.style.outline='2px solid #6fd37a'; hideTowerInfo(); } });
+
+      // Pointer/touch drag (works on mobile)
+      card.addEventListener('pointerdown', (e) => {
+        if (!unlocked) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        // For mouse in non-compact mode keep click-to-select behavior; start drag only after movement.
+        pointerDrag = { typeId:type.id, pointerId:e.pointerId, startX:e.clientX, startY:e.clientY, moved:false, ghostEl:null, icon:type.icon, color:type.color };
+        card.setPointerCapture?.(e.pointerId);
+      });
+      card.addEventListener('pointermove', (e) => {
+        if (!pointerDrag || pointerDrag.pointerId !== e.pointerId || pointerDrag.typeId !== type.id) return;
+        const dx = e.clientX - pointerDrag.startX, dy = e.clientY - pointerDrag.startY;
+        if (!pointerDrag.moved && Math.hypot(dx,dy) < 8) return;
+        if (!pointerDrag.moved) {
+          pointerDrag.moved = true;
+          dragTypeId = type.id;
+          hideTowerInfo();
+          card.classList.add('dragging');
+          pointerDrag.ghostEl = makeDragGhost(type.icon, type.color);
+        }
+        if (pointerDrag.ghostEl) { pointerDrag.ghostEl.style.left = e.clientX + 'px'; pointerDrag.ghostEl.style.top = e.clientY + 'px'; }
+        const rect = canvas.getBoundingClientRect();
+        const overCanvas = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+        if (overCanvas) { hoverPos = getCanvasPos(e); snapFeedback(hoverPos); }
+        else { hoverPos = null; }
+      });
+      card.addEventListener('pointerup', (e) => {
+        if (!pointerDrag || pointerDrag.pointerId !== e.pointerId || pointerDrag.typeId !== type.id) return;
+        if (pointerDrag.moved) {
+          const rect = canvas.getBoundingClientRect();
+          const overCanvas = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+          const pos = overCanvas ? getCanvasPos(e) : null;
+          clearPointerDrag(pos);
+        } else {
+          // tap/click select toggle
+          const was = dragTypeId;
+          clearPointerDrag(null);
+          if (was === type.id) { dragTypeId = null; card.style.outline=''; }
+          else { document.querySelectorAll('.card').forEach(c=>c.style.outline=''); dragTypeId = type.id; card.style.outline='2px solid #6fd37a'; hideTowerInfo(); }
+        }
+      });
+      card.addEventListener('pointercancel', () => { if (pointerDrag && pointerDrag.typeId === type.id) clearPointerDrag(null); });
+
+      // fallback click for keyboard/mouse without pointer drag
+      card.addEventListener('click', (e) => {
+        // pointerup already handled selection/drag; avoid double-toggle on mouse click after non-drag
+        // but keep for accessibility
+      });
+
       cardsEl.appendChild(card);
     });
   }
@@ -1699,7 +1802,7 @@
 
   function drawHover() { if (!hoverPos || !dragTypeId) return; const type = TOWER_TYPES.find(t => t.id === dragTypeId); if (!type) return; const check = canPlaceTower(dragTypeId, hoverPos.x, hoverPos.y, null); const ok = check.ok; ctx.save(); ctx.globalAlpha = 0.18; ctx.fillStyle = ok ? '#9dffad' : '#ff8f8f'; ctx.beginPath(); ctx.arc(hoverPos.x, hoverPos.y, type.range, 0, Math.PI*2); ctx.fill(); ctx.globalAlpha = 0.8; ctx.strokeStyle = ok ? '#9dffad' : '#ff8f8f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(hoverPos.x, hoverPos.y, type.range, 0, Math.PI*2); ctx.stroke(); const fakeTower = { typeId: type.id, angle: 0, recoil:0, shootPulse:0, links:[], level:0 }; drawTowerAt(fakeTower, hoverPos.x, hoverPos.y, true); if (!ok) { ctx.globalAlpha=1; ctx.fillStyle='rgba(0,0,0,0.75)'; const msg=check.reason; ctx.font='12px Segoe UI'; const w=ctx.measureText(msg).width+14; ctx.fillRect(hoverPos.x-w/2, hoverPos.y-48, w, 22); ctx.fillStyle='#ffd2d2'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(msg, hoverPos.x, hoverPos.y-37); } ctx.restore(); }  function drawMovePreview() { if (!movingTower) return; const t=movingTower.tower; const type=TOWER_TYPES.find(tt=>tt.id===t.typeId); if(!type) return; const pos=hoverPos||{x:t.x,y:t.y}; const check=canPlaceTower(t.typeId,pos.x,pos.y,t); const ok=check.ok; ctx.save(); ctx.globalAlpha=0.15; ctx.fillStyle=ok?'#9dffad':'#ff8f8f'; ctx.beginPath(); ctx.arc(pos.x,pos.y,towerStats(t).range,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=0.9; ctx.strokeStyle=ok?'#9dffad':'#ff8f8f'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(pos.x,pos.y,towerStats(t).range,0,Math.PI*2); ctx.stroke(); drawTowerAt(t,pos.x,pos.y,true); ctx.globalAlpha=1; ctx.fillStyle='rgba(0,0,0,0.7)'; const msg=ok?'Bırak: taşı | Sağ tık: iptal':check.reason; ctx.font='12px Segoe UI'; const w=ctx.measureText(msg).width+14; ctx.fillRect(pos.x-w/2,pos.y-52,w,22); ctx.fillStyle=ok?'#eaffea':'#ffd2d2'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(msg,pos.x,pos.y-41); ctx.restore(); }
   function drawSelectedRange() { if (!selectedTower || !towers.includes(selectedTower)) return; if (movingTower && movingTower.tower === selectedTower) return; const t=selectedTower; const stats=towerStats(t); ctx.save(); ctx.globalAlpha=0.12; ctx.fillStyle=stats.type.color; ctx.beginPath(); ctx.arc(t.x,t.y,stats.range,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=0.7; ctx.strokeStyle=stats.type.color; ctx.lineWidth=2; ctx.setLineDash([6,4]); ctx.beginPath(); ctx.arc(t.x,t.y,stats.range,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); }
-  function drawTopHint() { const lvl=getLevel(); if(!lvl) return; ctx.save(); ctx.fillStyle='rgba(0,0,0,0.35)'; roundRectPath(10,10,650,28,6); ctx.fill(); ctx.fillStyle='#f2f5fb'; ctx.font='bold 13px Segoe UI'; ctx.textAlign='left'; ctx.textBaseline='middle'; const refundInfo = (waveIndex===0 && !waveInProgress) ? '1. dalga başlamadan: tam iade' : 'Satış: %70 iade'; const speedLabel = paused ? 'DURAKLATILDI' : `Hız x${gameSpeed}`; ctx.fillText(`${lvl.name}  |  ${refundInfo}  |  +2g/ölüm  |  Mükemmel dalga bonusu  |  ${speedLabel}`, 18, 24); ctx.restore(); }
+  function drawTopHint() { const lvl=getLevel(); if(!lvl) return; ctx.save(); ctx.fillStyle='rgba(0,0,0,0.35)'; roundRectPath(10,52,650,24,6); ctx.fill(); ctx.fillStyle='#e9eef7'; ctx.font='12px Segoe UI'; ctx.textAlign='left'; ctx.textBaseline='middle'; const refundInfo = (waveIndex===0 && !waveInProgress) ? '1. dalga başlamadan: tam iade' : 'Satış: %70 iade'; const speedLabel = paused ? 'DURAKLATILDI' : `Hız x${gameSpeed}`; ctx.fillText(`${lvl.name}  |  ${refundInfo}  |  +2g/ölüm  |  ${speedLabel}`, 18, 64); ctx.restore(); }
 
   // ---------- Input / interaction ----------
   function cancelMove() { if (movingTower) { movingTower.tower.x = movingTower.origX; movingTower.tower.y = movingTower.origY; movingTower = null; moveOrigin = null; } }
@@ -1794,14 +1897,19 @@
     settings.musicVol = Number(musicVolume.value) / 100;
     settings.sfxVol = Number(sfxVolume.value) / 100;
     settings.shake = shakeToggle.checked;
+    if (compactCardsToggle) settings.compactCards = compactCardsToggle.checked;
+    if (pauseCompactCardsToggle) settings.compactCards = pauseCompactCardsToggle.checked || settings.compactCards; // handled below
     musicOn = settings.musicOn; sfxOn = settings.sfxOn;
     setMusicVolume(settings.musicVol); setSfxVolume(settings.sfxVol);
     shakeEnabled = settings.shake;
     pauseMusicToggle.checked = settings.musicOn; pauseSfxToggle.checked = settings.sfxOn;
     pauseMusicVolume.value = Math.round(settings.musicVol * 100);
     pauseSfxVolume.value = Math.round(settings.sfxVol * 100);
+    if (compactCardsToggle) compactCardsToggle.checked = !!settings.compactCards;
+    if (pauseCompactCardsToggle) pauseCompactCardsToggle.checked = !!settings.compactCards;
     saveSettings();
     if (musicOn && !musicTimer) startMusic(musicMode || 'menu');
+    applyCompactCardsMode();
   }
   showWaveTips = !!settings.waveTips;
   const waveTipsToggle = document.getElementById('waveTipsToggle');
@@ -1809,6 +1917,14 @@
   [musicToggle, sfxToggle, musicVolume, sfxVolume, shakeToggle, pauseMusicToggle, pauseSfxToggle, pauseMusicVolume, pauseSfxVolume].forEach(el => {
     if (el) { el.addEventListener('change', syncSettingsFromUI); el.addEventListener('input', syncSettingsFromUI); }
   });
+  function onCompactToggle(source) {
+    settings.compactCards = !!source.checked;
+    if (compactCardsToggle) compactCardsToggle.checked = settings.compactCards;
+    if (pauseCompactCardsToggle) pauseCompactCardsToggle.checked = settings.compactCards;
+    saveSettings(); applyCompactCardsMode();
+  }
+  if (compactCardsToggle) compactCardsToggle.addEventListener('change', () => onCompactToggle(compactCardsToggle));
+  if (pauseCompactCardsToggle) pauseCompactCardsToggle.addEventListener('change', () => onCompactToggle(pauseCompactCardsToggle));
 
   // ---------- Sekme değişince otomatik duraklat ----------
   document.addEventListener('visibilitychange', () => {
@@ -1907,8 +2023,35 @@
     requestAnimationFrame(loop);
   }
 
+  // ---------- PWA / mobil yatay ----------
+  function isMobileLike() { return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && Math.min(window.innerWidth, window.innerHeight) < 1000); }
+  function updateRotateOverlay() {
+    const ov = document.getElementById('rotateOverlay'); if (!ov) return;
+    const portrait = window.innerHeight > window.innerWidth;
+    const show = isMobileLike() && portrait;
+    ov.classList.toggle('show', show);
+  }
+  async function tryLockLandscape() {
+    try {
+      if (!isMobileLike()) return;
+      if (screen.orientation && screen.orientation.lock) {
+        await screen.orientation.lock('landscape');
+      }
+    } catch (_) { /* tarayıcı desteklemeyebilir; CSS overlay devrede kalır */ }
+  }
+  window.addEventListener('resize', updateRotateOverlay);
+  window.addEventListener('orientationchange', () => { updateRotateOverlay(); tryLockLandscape(); });
+  document.addEventListener('click', () => { tryLockLandscape(); }, { once: false });
+  updateRotateOverlay();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
   // ---------- Init ----------
   loadProgress(); loadSettings(); musicOn = settings.musicOn; sfxOn = settings.sfxOn;
   setMusicVolume(settings.musicVol); setSfxVolume(settings.sfxVol); shakeEnabled = settings.shake;
-  applySettingsToUI(); renderCards(); setSpeed(1); showScreen('menu'); startMusic('menu'); requestAnimationFrame(loop);
+  applySettingsToUI(); applyCompactCardsMode(); setSpeed(1); showScreen('menu'); startMusic('menu'); requestAnimationFrame(loop);
 })();

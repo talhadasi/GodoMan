@@ -10,7 +10,22 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; background: #101217; color: var(--text); font-family: "Segoe UI", Tahoma, sans-serif; }
-body { min-height: 100vh; }
+body { min-height: 100vh; overscroll-behavior: none; }
+.rotate-overlay {
+  display:none; position:fixed; inset:0; z-index:10000; background:rgba(10,12,18,0.96);
+  align-items:center; justify-content:center; padding:24px; text-align:center;
+}
+.rotate-overlay.show { display:flex; }
+.rotate-card {
+  max-width:420px; background:linear-gradient(180deg,#232a38,#171c26); border:1px solid #5a6a86;
+  border-radius:18px; padding:28px 24px; box-shadow:0 18px 40px rgba(0,0,0,0.5);
+}
+.rotate-icon { font-size:52px; margin-bottom:10px; }
+.rotate-title { font-size:28px; font-weight:800; margin-bottom:8px; }
+.rotate-text { color:#c8d2e2; line-height:1.6; font-size:15px; }
+@media (orientation: portrait) and (max-width: 900px) {
+  .rotate-overlay { display:flex; }
+}
 #app { max-width: 1600px; margin: 0 auto; padding: 14px; min-height: 100vh; }
 .screen.hidden { display: none !important; }
 .screen { min-height: calc(100vh - 28px); }
@@ -119,7 +134,31 @@ body { min-height: 100vh; }
   background: linear-gradient(180deg, #2b3342 0%, #222836 100%);
   border: 1px solid #4a556c; border-radius: 10px; padding: 10px; cursor: grab; position: relative;
   user-select: none; transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease;
+  touch-action: none;
 }
+.cards.compact { display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap:8px; padding-right:0; }
+.card.compact {
+  padding:8px 6px; border-radius:14px; min-height:84px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+  text-align:center; cursor:grab;
+}
+.card.compact .card-icon { width:46px; height:46px; border-radius:12px; font-size:22px; margin:0; }
+.card.compact .card-name { font-size:11px; line-height:1.15; font-weight:700; }
+.card.compact .card-cost { margin:0; font-size:11px; color:var(--gold); font-weight:800; }
+.card.compact .card-desc, .card.compact .card-stats, .card.compact .card-top { display:none !important; }
+.card.compact .compact-meta { display:flex; flex-direction:column; align-items:center; gap:2px; }
+.card.compact .lock-badge { position:static; margin-top:2px; font-size:9px; }
+.drag-ghost {
+  position: fixed; left:0; top:0; width:58px; height:58px; border-radius:14px;
+  display:flex; align-items:center; justify-content:center; font-size:28px;
+  background: rgba(35,42,56,0.95); border:2px solid #9fd6a2; box-shadow:0 10px 24px rgba(0,0,0,0.45);
+  pointer-events:none; z-index:9999; transform: translate(-50%, -50%); opacity:0.95;
+}
+#gameHud { position:absolute; left:16px; top:14px; display:flex; gap:8px; flex-wrap:wrap; z-index:6; pointer-events:none; }
+#gameHud .hud-pill { background:rgba(14,18,26,0.72); border:1px solid rgba(255,255,255,0.12); border-radius:10px; padding:6px 10px; font-size:13px; color:#eef2f8; box-shadow:0 4px 10px rgba(0,0,0,0.25); }
+#gameHud .hud-pill b { color:#fff; }
+#gameHud .gold b { color:#f2c94c; }
+#gameHud .red b { color:#ff9a9a; }
 .card:hover { transform: translateY(-2px); border-color: #7d8cab; box-shadow: 0 6px 16px rgba(0,0,0,0.25); }
 .card.dragging { opacity: 0.5; }
 .card.locked { filter: grayscale(1); opacity: 0.55; cursor: not-allowed; }
@@ -185,7 +224,8 @@ canvas#game { width: 100%; max-width: 1200px; height: auto; border-radius: 8px; 
   .main { flex-direction: column; }
   .card-panel { width: 100%; min-width: 0; max-height: none; }
   .card-panel.closed { display: none; }
-  .cards { max-height: 240px; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .cards { max-height: 260px; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .cards.compact { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); max-height: 210px; }
   .topbar { flex-direction: column; align-items: flex-start; }
   .actions { width: 100%; }
   .wave-preview { position: static; width: auto; margin: 8px 0 0 0; }
@@ -193,4 +233,6 @@ canvas#game { width: 100%; max-width: 1200px; height: auto; border-radius: 8px; 
   .tower-info { position: static; width:auto; margin-top:8px; }
   .menu-title { font-size: 44px; }
   .menu-title span { font-size: 24px; }
+  #gameHud { left:10px; top:10px; gap:6px; }
+  #gameHud .hud-pill { font-size:12px; padding:5px 8px; }
 }

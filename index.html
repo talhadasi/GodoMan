@@ -2,13 +2,26 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description" content="GodoMan Tower Defense - Kulelerini kur, dalgaları durdur, krallığını koru." />
+  <meta name="theme-color" content="#1c2230" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231c2230'/%3E%3Cpath d='M14 48 L14 24 L30 24 L30 40 L48 40 L48 16' fill='none' stroke='%23c79a62' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='30' cy='24' r='8' fill='%237cc96f' stroke='%232f5f2f' stroke-width='2'/%3E%3Ccircle cx='48' cy='16' r='7' fill='%23ff8a4a'/%3E%3C/svg%3E" />
   <title>GodoMan - Tower Defense</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <div id="rotateOverlay" class="rotate-overlay" aria-hidden="true">
+    <div class="rotate-card">
+      <div class="rotate-icon">📱↔️</div>
+      <div class="rotate-title">Yatay Çevir</div>
+      <div class="rotate-text">Bu oyun mobilde yatay modda oynanır. Lütfen telefonunu yana çevir.</div>
+    </div>
+  </div>
   <div id="app">
     <!-- MAIN MENU -->
     <div id="menuScreen" class="screen menu-screen">
@@ -38,8 +51,9 @@
           <label class="setting-row"><span>Ses Efektleri</span><input id="sfxToggle" type="checkbox" checked></label>
           <label class="setting-row"><span>Efekt Seviyesi</span><input id="sfxVolume" type="range" min="0" max="100" value="80"></label>
           <label class="setting-row"><span>Ekran Sarsıntısı</span><input id="shakeToggle" type="checkbox" checked></label>
+          <label class="setting-row"><span>Kompakt Kule Kutuları (Mobil)</span><input id="compactCardsToggle" type="checkbox"></label>
           <label class="setting-row"><span>Dalga Önerilerini Göster</span><input id="waveTipsToggle" type="checkbox"></label>
-          <div style="font-size:11px;color:#aab3c2;margin-top:6px;">Ayarlar otomatik kaydedilir. Dalga önerileri açılışta kapalıdır; açılırsa dalga önizlemesinde hangi kulelerin işe yarayacağı yazılır.</div>
+          <div style="font-size:11px;color:#aab3c2;margin-top:6px;">Ayarlar otomatik kaydedilir. "Kompakt kule kutuları" mobil için idealdir: kuleler küçük kare kutularda görünür ve parmakla sürüklenir.</div>
           <div class="panel-actions">
             <button id="settingsBackBtn" class="btn">Geri</button>
           </div>
@@ -112,6 +126,11 @@
 
         <section class="game-wrap">
           <canvas id="game" width="960" height="600"></canvas>
+          <div id="gameHud" aria-hidden="true">
+            <div class="hud-pill gold">Para: <b id="hudMoney">0</b></div>
+            <div class="hud-pill red">Can: <b id="hudLives">0</b></div>
+            <div class="hud-pill">Dalga: <b id="hudWave">0/0</b></div>
+          </div>
 
           <div id="wavePreview" class="wave-preview">
             <div class="wp-title">Sonraki Dalga</div>
@@ -153,6 +172,7 @@
                 <label class="pause-row"><span>Müzik Seviyesi</span><input id="pauseMusicVolume" type="range" min="0" max="100" value="70"></label>
                 <label class="pause-row"><span>Ses Efektleri</span><input id="pauseSfxToggle" type="checkbox" checked></label>
                 <label class="pause-row"><span>Efekt Seviyesi</span><input id="pauseSfxVolume" type="range" min="0" max="100" value="80"></label>
+                <label class="pause-row"><span>Kompakt Kule Kutuları</span><input id="pauseCompactCardsToggle" type="checkbox"></label>
               </div>
               <div class="pause-actions">
                 <button id="resumeBtn" class="btn primary">Devam Et</button>
