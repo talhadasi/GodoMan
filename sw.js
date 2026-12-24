@@ -1,4 +1,4 @@
-﻿const CACHE = 'godo-td-v3';
+﻿const CACHE = 'godo-td-v4';
 const ASSETS = [
   './',
   './index.html',

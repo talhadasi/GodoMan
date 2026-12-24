@@ -191,12 +191,15 @@ body { min-height: 100vh; overscroll-behavior: none; }
 }
 canvas#game { width: 100%; max-width: 1200px; height: auto; border-radius: 8px; background: #556b2f; display: block; touch-action: none; }
 .wave-preview {
-  position: absolute; top: 18px; right: 18px; width: 260px; background: rgba(20,24,33,0.9);
-  border: 1px solid #55627a; border-radius: 10px; padding: 10px 12px; backdrop-filter: blur(4px);
-  box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+  position: absolute; top: 52px; right: 12px; width: 230px; background: rgba(20,24,33,0.80);
+  border: 1px solid #55627a; border-radius: 10px; padding: 8px 10px; backdrop-filter: blur(4px);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.35); z-index:5;
 }
-.wp-title { font-weight: 700; font-size: 14px; margin-bottom: 8px; color: #f3f6fb; }
-.wp-body { font-size: 12px; color: #d5dcea; line-height: 1.5; }
+.wp-title { font-weight: 700; font-size: 13px; margin-bottom: 6px; color: #f3f6fb; }
+.wp-toggle { cursor:pointer; display:flex; justify-content:space-between; align-items:center; user-select:none; }
+.wave-preview.collapsed .wp-body { display:none; }
+.wave-preview.collapsed .wp-title { margin-bottom:0; }
+.wp-body { font-size: 12px; color: #d5dcea; line-height: 1.45; max-height: 180px; overflow:auto; }
 .wp-row { display:flex; justify-content:space-between; gap:10px; padding:2px 0; border-bottom:1px dashed rgba(255,255,255,0.06); }
 .wp-row:last-child { border-bottom: none; }
 .wp-tag { color:#9fb0c9; }

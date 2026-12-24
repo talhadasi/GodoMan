@@ -1911,6 +1911,15 @@
 
   toggleCardsBtn.addEventListener('click', () => { cardPanel.classList.toggle('closed'); cardPanel.classList.toggle('open'); });
   closeCardsBtn.addEventListener('click', () => { cardPanel.classList.add('closed'); cardPanel.classList.remove('open'); });
+  const wavePreviewToggle = document.getElementById('wavePreviewToggle');
+  const wavePreviewEl = document.getElementById('wavePreview');
+  if (wavePreviewToggle && wavePreviewEl) {
+    wavePreviewToggle.addEventListener('click', () => {
+      wavePreviewEl.classList.toggle('collapsed');
+      const ch = document.getElementById('wpChevron');
+      if (ch) ch.textContent = wavePreviewEl.classList.contains('collapsed') ? '▸' : '▾';
+    });
+  }
   startWaveBtn.addEventListener('click', () => { resumeAudio(); startMusic(bossActive()?'boss':'battle'); startWave(); });
   restartBtn.addEventListener('click', () => { resetLevelState(); hidePause(); });
   overlayBtn.addEventListener('click', nextOrRestart);
