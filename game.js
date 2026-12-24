@@ -607,7 +607,9 @@
         dragTypeId = type.id; // preview hazır olsun
         hideTowerInfo();
         card.classList.add('dragging');
-        try { card.setPointerCapture(e.pointerId); } catch (_) {}
+        if (e.pointerType !== 'mouse') {
+          try { card.setPointerCapture(e.pointerId); } catch (_) {}
+        }
         e.preventDefault();
       });
       card.addEventListener('pointermove', (e) => {
@@ -813,6 +815,7 @@
     if (wave.groups.some(g => g.type === 'boss')) bossBanner = 2.2;
     spawning = true; waveInProgress = true; waveStartLives = lives;
     startWaveBtn.disabled = true; startWaveBtn.textContent = 'Dalga sürüyor...';
+    const mWave=document.getElementById('mWaveBtn'); if(mWave){ mWave.disabled=true; mWave.textContent='Dalga...'; }
     hideTowerInfo();
     hideTowerInfo(); updateUI(); ensureMusicMode();
   }
@@ -1130,6 +1133,7 @@
     if (!waveInProgress) return; if (spawning) return; if (enemies.length > 0) return;
     waveInProgress = false; waveIndex++;
     startWaveBtn.disabled = false; startWaveBtn.textContent = 'Dalgayı Başlat';
+    const mWave=document.getElementById('mWaveBtn'); if(mWave){ mWave.disabled=false; mWave.textContent='Dalga'; }
     spawnParticles(W/2, H/2, '#7dff9a', 8);
     const bonus = calcWaveEndBonus(); let totalBonus = bonus.total; let perfect = false;
     if (lives === waveStartLives) { const perfectBonus = 12 + (currentLevelIndex>=0?currentLevelIndex*3:6); totalBonus += perfectBonus; perfect = true; addFloatText(W/2, H/2 - 42, `MÜKEMMEL DALGA! +${perfectBonus}g`, '#fff08a'); sfxPerfect(); }
@@ -1140,6 +1144,7 @@
   }
   function onLevelCleared(bonus, perfect) {
     levelCleared = true; startWaveBtn.disabled = true;
+    const mWave=document.getElementById('mWaveBtn'); if(mWave){ mWave.disabled=true; mWave.textContent='Dalga'; }
     const clearBonus = 25 + (currentLevelIndex>=0?currentLevelIndex*10:15);
     money += clearBonus; updateUI();
     if (!isRandomMode && currentLevelIndex >= 0) unlockLevel(currentLevelIndex + 2);
@@ -1153,6 +1158,7 @@
   }
   function onGameOver() {
     gameOver = true; waveInProgress = false; spawning = false; startWaveBtn.disabled = true;
+    const mWave=document.getElementById('mWaveBtn'); if(mWave){ mWave.disabled=true; mWave.textContent='Dalga'; }
     const topEntries = Object.entries(lostStats.byType).sort((a,b) => b[1]-a[1]);
     const topEscaped = topEntries.length ? `${topEntries[0][0]} (${topEntries[0][1]})` : 'Yok';
     overlayTitle.textContent = 'Kaybettin';
@@ -1201,9 +1207,9 @@
     function hideTowerInfo(){ selectedTower=null; towerInfo.classList.add('hidden'); }
   function updateTowerInfoIfSelected(){ if (selectedTower && towers.includes(selectedTower)) showTowerInfo(selectedTower); else if (selectedTower) hideTowerInfo(); }
   // ---------- Pause / speed ----------
-  function setSpeed(s){ gameSpeed=s; [speed1Btn,speed2Btn,speed3Btn].forEach(b=>b.classList.remove('active')); if(s===1)speed1Btn.classList.add('active'); if(s===2)speed2Btn.classList.add('active'); if(s===3)speed3Btn.classList.add('active'); }
-  function showPause(){ if (gameOver || levelCleared) return; paused=true; pauseMenu.classList.remove('hidden'); pauseBtn.textContent='Devam'; }
-  function hidePause(setFlag=true){ if(setFlag) paused=false; pauseMenu.classList.add('hidden'); pauseBtn.textContent='Duraklat'; }
+  function setSpeed(s){ gameSpeed=s; [speed1Btn,speed2Btn,speed3Btn].forEach(b=>b.classList.remove('active')); if(s===1)speed1Btn.classList.add('active'); if(s===2)speed2Btn.classList.add('active'); if(s===3)speed3Btn.classList.add('active'); const m=document.getElementById('mSpeedBtn'); if(m) m.textContent=`x${s}`; }
+  function showPause(){ if (gameOver || levelCleared) return; paused=true; pauseMenu.classList.remove('hidden'); pauseBtn.textContent='Devam'; const m=document.getElementById('mPauseBtn'); if(m) m.textContent='Devam'; }
+  function hidePause(setFlag=true){ if(setFlag) paused=false; pauseMenu.classList.add('hidden'); pauseBtn.textContent='Duraklat'; const m=document.getElementById('mPauseBtn'); if(m) m.textContent='Duraklat'; }
   function togglePause(){ if (paused) hidePause(); else showPause(); }
 
   // ---------- Drawing ----------
@@ -1846,7 +1852,7 @@
     }
   });
   window.addEventListener('pointermove', (e) => {
-    if (pointerDrag && pointerDrag.pointerId === e.pointerId) {
+    if (pointerDrag && (pointerDrag.pointerId === e.pointerId || e.pointerType === 'mouse')) {
       const dx = e.clientX - pointerDrag.startX, dy = e.clientY - pointerDrag.startY;
       if (!pointerDrag.moved && Math.hypot(dx,dy) > 6) pointerDrag.moved = true;
       const rect = canvas.getBoundingClientRect();
@@ -1860,7 +1866,7 @@
   });
   window.addEventListener('pointerup', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (pointerDrag && pointerDrag.pointerId === e.pointerId) {
+    if (pointerDrag && (pointerDrag.pointerId === e.pointerId || e.pointerType === 'mouse')) {
       const rect = canvas.getBoundingClientRect();
       const overCanvas = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
       const pos = overCanvas ? getCanvasPos(e) : null;
@@ -1917,6 +1923,25 @@
   upgDamageBtn.addEventListener('click', () => upgradeTower());
   upgRangeBtn.addEventListener('click', () => upgradeTower());
   upgSpeedBtn.addEventListener('click', () => upgradeTower());
+
+  // Mobil alt bar
+  const mCardsBtn = document.getElementById('mCardsBtn');
+  const mSpeedBtn = document.getElementById('mSpeedBtn');
+  const mPauseBtn = document.getElementById('mPauseBtn');
+  const mWaveBtn = document.getElementById('mWaveBtn');
+  const mFullBtn = document.getElementById('mFullBtn');
+  function updateMobileBar() {
+    if (mSpeedBtn) mSpeedBtn.textContent = `x${gameSpeed}`;
+    if (mPauseBtn) mPauseBtn.textContent = paused ? 'Devam' : 'Duraklat';
+    if (mWaveBtn) { mWaveBtn.disabled = startWaveBtn.disabled; mWaveBtn.textContent = waveInProgress ? 'Dalga...' : 'Dalga'; }
+    if (mFullBtn) mFullBtn.textContent = document.fullscreenElement ? 'Çıkış' : 'Tam Ekran';
+  }
+  if (mCardsBtn) mCardsBtn.addEventListener('click', () => { cardPanel.classList.toggle('closed'); cardPanel.classList.toggle('open'); });
+  if (mSpeedBtn) mSpeedBtn.addEventListener('click', () => { setSpeed(gameSpeed === 1 ? 2 : (gameSpeed === 2 ? 3 : 1)); updateMobileBar(); });
+  if (mPauseBtn) mPauseBtn.addEventListener('click', () => { togglePause(); updateMobileBar(); });
+  if (mWaveBtn) mWaveBtn.addEventListener('click', () => { resumeAudio(); startMusic(bossActive()?'boss':'battle'); startWave(); updateMobileBar(); });
+  if (mFullBtn) mFullBtn.addEventListener('click', async () => { await toggleFullscreen(); updateMobileBar(); });
+  document.addEventListener('fullscreenchange', updateMobileBar);
 
   // ---------- Settings (kalıcı) ----------
   function syncSettingsFromUI() {
@@ -2051,8 +2076,20 @@
     requestAnimationFrame(loop);
   }
 
-  // ---------- PWA / mobil yatay ----------
+  // ---------- PWA / mobil yatay / tam ekran ----------
   function isMobileLike() { return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && Math.min(window.innerWidth, window.innerHeight) < 1000); }
+  async function toggleFullscreen() {
+    try {
+      if (!document.fullscreenElement) {
+        const el = document.documentElement;
+        if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: 'hide' });
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      } else {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
+    } catch (_) {}
+  }
   function updateRotateOverlay() {
     const ov = document.getElementById('rotateOverlay'); if (!ov) return;
     const portrait = window.innerHeight > window.innerWidth;
@@ -2070,6 +2107,11 @@
   window.addEventListener('resize', updateRotateOverlay);
   window.addEventListener('orientationchange', () => { updateRotateOverlay(); tryLockLandscape(); });
   document.addEventListener('click', () => { tryLockLandscape(); }, { once: false });
+  // Mobilde ilk etkileşimde tam ekran dene (tarayıcı izin verirse)
+  document.addEventListener('pointerdown', async () => {
+    if (!isMobileLike()) return;
+    if (!document.fullscreenElement) { try { await toggleFullscreen(); } catch (_) {} }
+  }, { once: true });
   updateRotateOverlay();
 
   if ('serviceWorker' in navigator) {
@@ -2081,5 +2123,7 @@
   // ---------- Init ----------
   loadProgress(); loadSettings(); musicOn = settings.musicOn; sfxOn = settings.sfxOn;
   setMusicVolume(settings.musicVol); setSfxVolume(settings.sfxVol); shakeEnabled = settings.shake;
-  applySettingsToUI(); applyCompactCardsMode(); setSpeed(1); showScreen('menu'); startMusic('menu'); requestAnimationFrame(loop);
+  applySettingsToUI(); applyCompactCardsMode(); setSpeed(1); showScreen('menu'); startMusic('menu');
+  if (isMobileLike()) { cardPanel.classList.add('closed'); cardPanel.classList.remove('open'); }
+  requestAnimationFrame(loop);
 })();
