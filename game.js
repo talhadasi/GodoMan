@@ -155,9 +155,6 @@
   };
   const DMG_ICONS = { arrow:'🏹', explosive:'💣', frost:'❄️', electric:'⚡', fire:'🔥' };
   const DMG_NAMES = { arrow:'Ok', explosive:'Patlayıcı', frost:'Buz', electric:'Elektrik', fire:'Alev' };
-  const DMG_ICONS = { arrow:'🏹', explosive:'💣', frost:'❄️', electric:'⚡' };
-  const DMG_NAMES = { arrow:'Ok', explosive:'Patlayıcı', frost:'Buz', electric:'Elektrik' };
-
     const TOWER_TYPES = [
     { id:'archer', name:'Okçu Kulesi',  cost:45,  range:150, damage:24, fireRate:1.35, color:'#7cc96f', icon:'🏹', desc:'Hızlı ok atar. Tek hedef.', unlockLevel:1, projectileSpeed:560, projectileKind:'arrow',      slow:0,    slowDuration:0,   splash:0,  damageType:'arrow',     upCost:28 },
     { id:'cannon', name:'Topçu Kulesi',  cost:85,  range:130, damage:42, fireRate:0.72, color:'#7fa6d8', icon:'💣', desc:'Gülle atar, alan hasarı verir.', unlockLevel:1, projectileSpeed:300, projectileKind:'cannonball', slow:0,    slowDuration:0,   splash:54, damageType:'explosive', upCost:45 },
@@ -408,7 +405,7 @@
     paused = false; gameSpeed = 1; waveStartLives = lives;
     overlay.classList.add('hidden'); pauseMenu.classList.add('hidden');
     startWaveBtn.disabled = false; startWaveBtn.textContent = 'Dalgayı Başlat';
-    levelNameText.textContent = lvl.name + (lvl.random ?  (Seed: ) : '');
+    levelNameText.textContent = lvl.name + (lvl.random ? ` • Seed: ${lvl.seed}` : '');
     makeDecorations(); renderCards(); updateUI(); updateWavePreview(); hideTowerInfo(); setSpeed(1);
   }
 
@@ -540,6 +537,11 @@
     for(let i=0;i<lvl;i++) total += Math.floor((type.upCost || Math.round(type.cost*0.55)) * factors[i]);
     return total;
   }
+  function getRefundAmount(tower){
+    const type=getTowerType(tower); if(!type) return 0;
+    const spent = type.cost + getUpgradeTotalCost(tower);
+    return Math.floor(spent * (waveIndex === 0 ? 1 : 0.7));
+  }
   function getUpgradePreview(tower){
     const lvl = towerLevel(tower);
     if (lvl >= 3) return 'Maks seviye';
@@ -623,8 +625,8 @@
     const e = {
       x:start.x, y:start.y, seg: pos ? seg : 0, pathIndex: Math.max(0, Math.min(pathIndex, lvl.paths.length-1)),
       type:defType, name:et.name,
-      hp: hp * (et.hp||1) * hpMult,
-      maxHp: hp * (et.hp||1) * hpMult,
+      hp: hp * hpMult,
+      maxHp: hp * hpMult,
       baseSpeed: 60 * (et.speed||1) * speedMult * (1 + (currentLevelIndex>=0?currentLevelIndex*0.02:0.04)),
       slowTimer:0, slowFactor:1,
       radius:(et.radius||13)*sizeMult, reward:2, alive:true,
@@ -640,6 +642,12 @@
     return e;
   }
 
+  function applySlow(e, slow, duration){
+    if (!e || !e.alive) return;
+    const factor = e.boss ? 1 - slow * 0.45 : 1 - slow;
+    e.slowFactor = Math.min(e.slowFactor || 1, Math.max(0.25, factor));
+    e.slowTimer = Math.max(e.slowTimer || 0, duration || 1);
+  }
   function spawnFromDef(group){ spawnEnemy(group.type, group.hp, group.pathIndex, false, null, 0); }
 
   function updateSpawning(dt) {
@@ -913,7 +921,10 @@
   }
   function onGameOver() {
     gameOver = true; waveInProgress = false; spawning = false; startWaveBtn.disabled = true;
-    overlayTitle.textContent = 'Kaybettin'; overlayText.textContent = `Kırmızı toplar savunmayı aştı.\nFarklı kule kombinasyonu ve yükseltme dene.`;
+    const topEntries = Object.entries(lostStats.byType).sort((a,b) => b[1]-a[1]);
+    const topEscaped = topEntries.length ? `${topEntries[0][0]} (${topEntries[0][1]})` : 'Yok';
+    overlayTitle.textContent = 'Kaybettin';
+    overlayText.textContent = `${lostStats.total} düşman savunmayı aştı.\nEn çok kaçan: ${topEscaped}\nFarklı kule kombinasyonu ve yükseltme dene.`;
     overlayBtn.textContent = isRandomMode ? 'Yeni Rastgele Harita' : 'Bölümü Tekrarla';
     overlaySecondaryBtn.textContent = 'Bölümlere Dön'; overlaySecondaryBtn.style.display = '';
     overlay.classList.remove('hidden'); sfxLose();
