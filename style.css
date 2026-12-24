@@ -159,6 +159,16 @@ body { min-height: 100vh; overscroll-behavior: none; }
 #gameHud .hud-pill b { color:#fff; }
 #gameHud .gold b { color:#f2c94c; }
 #gameHud .red b { color:#ff9a9a; }
+.mobile-bar {
+  display:none;
+  position:absolute; left:10px; right:10px; bottom:10px; z-index:8;
+  gap:8px; align-items:center; justify-content:space-between;
+  padding:8px; border-radius:14px;
+  background:rgba(14,18,26,0.72); border:1px solid rgba(255,255,255,0.12);
+  backdrop-filter: blur(6px);
+}
+.mobile-bar .btn { padding:10px 10px; font-size:13px; min-width:0; flex:1; }
+.mobile-bar .btn.primary { flex:1.2; }
 .card:hover { transform: translateY(-2px); border-color: #7d8cab; box-shadow: 0 6px 16px rgba(0,0,0,0.25); }
 .card.dragging { opacity: 0.5; }
 .card.locked { filter: grayscale(1); opacity: 0.55; cursor: not-allowed; }
@@ -235,4 +245,54 @@ canvas#game { width: 100%; max-width: 1200px; height: auto; border-radius: 8px; 
   .menu-title span { font-size: 24px; }
   #gameHud { left:10px; top:10px; gap:6px; }
   #gameHud .hud-pill { font-size:12px; padding:5px 8px; }
+}
+
+/* Mobil yatay / tam ekran oyun düzeni */
+@media (max-width: 1100px) and (orientation: landscape), (max-height: 560px) and (orientation: landscape) {
+  #app { padding: 6px; }
+  .screen { min-height: calc(100vh - 12px); }
+  .topbar {
+    padding: 8px 10px; margin-bottom: 6px; gap: 8px;
+    flex-direction: row; align-items: center; justify-content: space-between;
+  }
+  .brand .title { font-size: 18px; }
+  .brand .subtitle { font-size: 11px; }
+  .stats { display:none; } /* HUD canvas üzerinde gösteriliyor */
+  .actions { width:auto; gap:6px; }
+  .actions .btn { padding:8px 10px; font-size:12px; }
+  .speed-controls { margin-right: 2px; }
+  .footer { display:none; }
+  .main { flex-direction: row; gap: 8px; align-items: stretch; }
+  .card-panel {
+    width: 220px; min-width: 220px; max-height: calc(100vh - 86px); overflow:auto;
+    padding:8px;
+  }
+  .cards { max-height: none; grid-template-columns: 1fr; }
+  .cards.compact { grid-template-columns: repeat(3, minmax(0,1fr)); gap:6px; }
+  .card.compact { min-height:74px; padding:6px 4px; }
+  .card.compact .card-icon { width:40px; height:40px; font-size:20px; }
+  .game-wrap { flex:1; min-width:0; padding:4px; position:relative; }
+  .wave-preview { display:none; } /* mobilde yer kazan */
+  .tower-info {
+    position:absolute; left:10px; bottom:72px; width:min(280px, calc(100% - 20px));
+    max-height: 45vh; overflow:auto; margin:0; z-index:9;
+  }
+  .mobile-bar { display:flex; }
+  #gameHud { top:8px; left:8px; }
+}
+
+@media (max-width: 900px) and (orientation: landscape) {
+  .topbar .actions { display:none; } /* mobil bar kullan */
+  .topbar { padding:6px 10px; }
+  .brand .title { font-size:16px; }
+  .card-panel {
+    position:absolute; left:8px; right:8px; bottom:70px; top:auto;
+    width:auto; min-width:0; max-height: 42vh; z-index:20;
+    border-radius:14px;
+  }
+  .card-panel.closed { display:none; }
+  .main { position:relative; min-height: calc(100svh - 74px); }
+  .game-wrap { padding:2px; min-height: calc(100svh - 74px); align-items:center; }
+  canvas#game { max-height: calc(100svh - 86px); width:auto; max-width:100%; }
+  #app { padding:4px; }
 }

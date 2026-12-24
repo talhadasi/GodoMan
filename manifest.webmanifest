@@ -4,9 +4,9 @@
   "description": "Kulelerini kur, dalgaları durdur, krallığını koru.",
   "start_url": "./index.html",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "background_color": "#121318",
-  "theme_color": "#1c2230",
+  "theme_color": "#121318",
   "orientation": "landscape",
   "lang": "tr",
   "icons": [
