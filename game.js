@@ -1909,7 +1909,11 @@
   document.getElementById('backToLevelsBtn').addEventListener('click', () => { sfxClick(); leaveGameToLevels(); });
   document.getElementById('pauseToLevelsBtn').addEventListener('click', () => { sfxClick(); leaveGameToLevels(); });
 
-  toggleCardsBtn.addEventListener('click', () => { cardPanel.classList.toggle('closed'); cardPanel.classList.toggle('open'); });
+  toggleCardsBtn.addEventListener('click', () => {
+    const willOpen = cardPanel.classList.contains('closed');
+    cardPanel.classList.toggle('closed', !willOpen);
+    cardPanel.classList.toggle('open', willOpen);
+  });
   closeCardsBtn.addEventListener('click', () => { cardPanel.classList.add('closed'); cardPanel.classList.remove('open'); });
   const wavePreviewToggle = document.getElementById('wavePreviewToggle');
   const wavePreviewEl = document.getElementById('wavePreview');
@@ -1934,22 +1938,26 @@
   upgSpeedBtn.addEventListener('click', () => upgradeTower());
 
   // Mobil alt bar
+  const mMenuBtn = document.getElementById('mMenuBtn');
   const mCardsBtn = document.getElementById('mCardsBtn');
   const mSpeedBtn = document.getElementById('mSpeedBtn');
   const mPauseBtn = document.getElementById('mPauseBtn');
   const mWaveBtn = document.getElementById('mWaveBtn');
-  const mFullBtn = document.getElementById('mFullBtn');
   function updateMobileBar() {
     if (mSpeedBtn) mSpeedBtn.textContent = `x${gameSpeed}`;
     if (mPauseBtn) mPauseBtn.textContent = paused ? 'Devam' : 'Duraklat';
     if (mWaveBtn) { mWaveBtn.disabled = startWaveBtn.disabled; mWaveBtn.textContent = waveInProgress ? 'Dalga...' : 'Dalga'; }
-    if (mFullBtn) mFullBtn.textContent = document.fullscreenElement ? 'Çıkış' : 'Tam Ekran';
   }
-  if (mCardsBtn) mCardsBtn.addEventListener('click', () => { cardPanel.classList.toggle('closed'); cardPanel.classList.toggle('open'); });
+  if (mMenuBtn) mMenuBtn.addEventListener('click', () => { showPause(); updateMobileBar(); });
+  if (mCardsBtn) mCardsBtn.addEventListener('click', () => {
+    const willOpen = cardPanel.classList.contains('closed');
+    cardPanel.classList.toggle('closed', !willOpen);
+    cardPanel.classList.toggle('open', willOpen);
+    cardPanel.style.display = '';
+  });
   if (mSpeedBtn) mSpeedBtn.addEventListener('click', () => { setSpeed(gameSpeed === 1 ? 2 : (gameSpeed === 2 ? 3 : 1)); updateMobileBar(); });
   if (mPauseBtn) mPauseBtn.addEventListener('click', () => { togglePause(); updateMobileBar(); });
   if (mWaveBtn) mWaveBtn.addEventListener('click', () => { resumeAudio(); startMusic(bossActive()?'boss':'battle'); startWave(); updateMobileBar(); });
-  if (mFullBtn) mFullBtn.addEventListener('click', async () => { await toggleFullscreen(); updateMobileBar(); });
   document.addEventListener('fullscreenchange', updateMobileBar);
 
   // ---------- Settings (kalıcı) ----------

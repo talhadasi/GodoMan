@@ -252,8 +252,8 @@ canvas#game { width: 100%; max-width: 1200px; height: auto; border-radius: 8px; 
 
 /* Mobil yatay / tam ekran oyun düzeni */
 @media (max-width: 1100px) and (orientation: landscape), (max-height: 560px) and (orientation: landscape) {
-  #app { padding: 6px; }
-  .screen { min-height: calc(100vh - 12px); }
+  #app { padding: 4px; }
+  .screen { min-height: calc(100svh - 8px); }
   .topbar {
     padding: 8px 10px; margin-bottom: 6px; gap: 8px;
     flex-direction: row; align-items: center; justify-content: space-between;
@@ -267,14 +267,14 @@ canvas#game { width: 100%; max-width: 1200px; height: auto; border-radius: 8px; 
   .footer { display:none; }
   .main { flex-direction: row; gap: 8px; align-items: stretch; }
   .card-panel {
-    width: 220px; min-width: 220px; max-height: calc(100vh - 86px); overflow:auto;
+    width: 220px; min-width: 220px; max-height: calc(100svh - 86px); overflow:auto;
     padding:8px;
   }
   .cards { max-height: none; grid-template-columns: 1fr; }
   .cards.compact { grid-template-columns: repeat(3, minmax(0,1fr)); gap:6px; }
   .card.compact { min-height:74px; padding:6px 4px; }
   .card.compact .card-icon { width:40px; height:40px; font-size:20px; }
-  .game-wrap { flex:1; min-width:0; padding:4px; position:relative; }
+  .game-wrap { flex:1; min-width:0; padding:2px; position:relative; min-height: calc(100svh - 12px); }
   .wave-preview { display:none; } /* mobilde yer kazan */
   .tower-info {
     position:absolute; left:10px; bottom:72px; width:min(280px, calc(100% - 20px));
@@ -285,17 +285,17 @@ canvas#game { width: 100%; max-width: 1200px; height: auto; border-radius: 8px; 
 }
 
 @media (max-width: 900px) and (orientation: landscape) {
-  .topbar .actions { display:none; } /* mobil bar kullan */
-  .topbar { padding:6px 10px; }
-  .brand .title { font-size:16px; }
+  /* Harita büyük olsun: üst bar gizli, mobil bar kullanılıyor */
+  .topbar { display:none !important; }
   .card-panel {
-    position:absolute; left:8px; right:8px; bottom:70px; top:auto;
-    width:auto; min-width:0; max-height: 42vh; z-index:20;
-    border-radius:14px;
+    position:fixed; left:8px; right:8px; bottom:68px; top:auto;
+    width:auto; min-width:0; max-height: 46svh; z-index:120;
+    border-radius:14px; overflow:auto;
   }
-  .card-panel.closed { display:none; }
-  .main { position:relative; min-height: calc(100svh - 74px); }
-  .game-wrap { padding:2px; min-height: calc(100svh - 74px); align-items:center; }
-  canvas#game { max-height: calc(100svh - 86px); width:auto; max-width:100%; }
-  #app { padding:4px; }
+  .card-panel.closed { display:none !important; }
+  .main { position:relative; min-height: calc(100svh - 8px); }
+  .game-wrap { padding:0; min-height: calc(100svh - 8px); align-items:center; justify-content:center; }
+  canvas#game { max-height: calc(100svh - 76px); width:auto; max-width:100%; border-radius:6px; }
+  #app { padding:2px; }
+  .mobile-bar { left:6px; right:6px; bottom:6px; }
 }
